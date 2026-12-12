@@ -32,4 +32,5 @@
   }
  });
  setInterval(update,3000);
+ if(new URLSearchParams(location.search).get('vue')==='bureau')button.click();
 })();
