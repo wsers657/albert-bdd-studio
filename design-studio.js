@@ -14,8 +14,8 @@
   baseFlow(panel);if(!design||!ds)return;
   const content=$('#phase-content');const key=r.id+':'+ds.source_hash;
   if(!likes[key]){let saved={};try{saved=JSON.parse(localStorage.getItem('bdd-design-'+key)||'{}')}catch{};likes[key]=new Set((Array.isArray(saved.ids)?saved.ids:ds.selected||[]).filter(id=>ds.candidates.some(d=>d.id===id)).slice(0,5));notes[key]=String(saved.notes||ds.notes||'').slice(0,8000);techLikes[key]=new Set((Array.isArray(saved.technical_ids)?saved.technical_ids:ds.technical_selected||[]).filter(id=>(ds.technical_candidates||[]).some(d=>d.id===id)))}
-  const serverKey=JSON.stringify(ds.selected||[]);
-  if(serverSelection[key]!==undefined&&serverSelection[key]!==serverKey&&!dirty[key]){likes[key]=new Set(ds.selected||[]);notes[key]=ds.notes||''}
+  const serverKey=JSON.stringify([ds.selected||[],ds.technical_selected||[]]);
+  if(serverSelection[key]!==undefined&&serverSelection[key]!==serverKey&&!dirty[key]){likes[key]=new Set(ds.selected||[]);techLikes[key]=new Set(ds.technical_selected||[]);notes[key]=ds.notes||''}
   serverSelection[key]=serverKey;
   if(notes[key]===undefined)notes[key]=ds.notes||'';
   const persist=()=>{try{localStorage.setItem('bdd-design-'+key,JSON.stringify({ids:[...likes[key]],technical_ids:[...(techLikes[key]||[])],notes:notes[key]}))}catch{}};
@@ -24,7 +24,7 @@
   content.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{dirty[key]=true;notes[key]=$('#merge-notes')?.value||'';const id=b.dataset.like;if(likes[key].has(id))likes[key].delete(id);else{if(likes[key].size>=5)return toast('Tu peux aimer jusqu’à cinq propositions.');likes[key].add(id)}persist();render()});
   content.querySelectorAll('[data-tech-like]').forEach(b=>b.onclick=()=>{dirty[key]=true;notes[key]=$('#merge-notes')?.value||'';const id=b.dataset.techLike;techLikes[key]??=new Set();if(techLikes[key].has(id))techLikes[key].delete(id);else {if(techLikes[key].size>=8)return toast('Choisis au plus huit pistes techniques.');techLikes[key].add(id)}persist();render()});
   if($('#merge-notes'))$('#merge-notes').oninput=e=>{dirty[key]=true;notes[key]=e.target.value;persist()};
-  if($('#merge-design'))$('#merge-design').onclick=async()=>{const b=$('#merge-design');b.disabled=true;try{await post('/api/design/merge',{id:r.id,ids:[...likes[key]],technical_ids:[...(techLikes[key]||[])],notes:notes[key],technical_ids:[...(techLikes[key]||[])],source_hash:ds.source_hash});dirty[key]=false;await refresh();render();toast('Fusion confiée à la direction artistique. Le développement attendra ta validation.')}catch(e){toast(e.message);b.disabled=false}};
+  if($('#merge-design'))$('#merge-design').onclick=async()=>{const b=$('#merge-design');b.disabled=true;try{await post('/api/design/merge',{id:r.id,ids:[...likes[key]],technical_ids:[...(techLikes[key]||[])],notes:notes[key],source_hash:ds.source_hash});dirty[key]=false;await refresh();render();toast('Fusion confiée à la direction artistique. Le développement attendra ta validation.')}catch(e){toast(e.message);b.disabled=false}};
  };
  if(state)render();
 })();
