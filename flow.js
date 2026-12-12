@@ -2,7 +2,7 @@
 const directionChoices={};
 const fileLink=(run,path,label)=>`<a class="download" href="/api/file?run=${encodeURIComponent(run.id)}&path=${encodeURIComponent(path)}">${esc(label||path.split('/').pop())} ↗</a>`;
 const previewUrl=(run,path)=>`${run.resource_base||''}/preview/${encodeURIComponent(run.id)}/${path.split('/').map(encodeURIComponent).join('/')}`;
-const stageForStep={1:'research',2:'design',3:'research',4:'build',5:'review',6:'handoff'};
+const stageForStep={1:'research',2:'design',3:'design',4:'build',5:'review',6:'handoff'};
 const gateLabel=g=>({scope:'Valider le cadrage',design:'Valider la direction visuelle',delivery:'Valider les livrables'})[g.id]||g.label;
 const stageCopy={research:['Comprendre le cas.','Sources, besoin, barème et solution envisagée : le cadrage vient avant les écrans.'],design:['Choisir une vraie direction.','Compare les propositions retenues par le juge sur le même contenu. Ton choix ouvre la construction.'],build:['Développement','Tâches de développement et livrables du projet.'],review:['Revue des livrables','Consulte les livrables et le rapport de revue, puis valide ou demande des corrections.'],handoff:['Préparer la soutenance.','Le récit, les preuves et les notes sont rassemblés dans Obsidian. Claude intervient uniquement pour le PowerPoint.']};
 function renderFlow(panel){

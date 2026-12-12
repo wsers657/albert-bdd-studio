@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const steps=['Le lancement','Les recherches','Les inspirations','Le cadrage','La construction','La revue','La soutenance'];
+const steps=['Le lancement','Les recherches','Les inspirations','La synthèse','La construction','La revue','La soutenance'];
 let state=null,step=0,field=0,files=[],selected=null;
 const fragment=new URLSearchParams(location.hash.slice(1));
 if(fragment.has('validation')){localStorage.setItem('bdd-human-key',fragment.get('validation'));history.replaceState(null,'',location.pathname+location.search)}
