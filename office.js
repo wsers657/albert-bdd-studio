@@ -11,12 +11,12 @@
  const roomLayer=document.createElement('div');roomLayer.className='office-rooms';document.querySelector('#office-scene').append(roomLayer);
  if(world){section.classList.add('world-office');canvas.setAttribute('aria-label','Bureau 3D des agents Hermès');document.querySelector('#office-scene').append(document.querySelector('#office-counts'));document.querySelector('.office-legend small').textContent='Glisser : tourner · Maj + glisser : déplacer · molette : zoomer'}
  let payload=null,entries=[],focus=null,view={zoom:1,panX:0,panY:0},frame=null,bubbleNodes=[],drag=null,moved=false,fetching=false,lastFrame=0;
- const status=s=>({working:'En cours',needs_you:'Attend ton avis',recent:'Activité récente',idle:'Disponible',offline:'Au repos'})[s]||s;
+ const status=s=>({working:'En cours',needs_you:'Attend ton avis',recent:'Activité récente',blocked:'Bloqué',idle:'Disponible',offline:'Au repos'})[s]||s;
  function choose(id){focus=id;section.classList.toggle('detail-open',!!id);renderDetail();renderRoster();renderBubbles()}
  function renderDetail(){
   const entry=entries.find(x=>x.profile===focus);if(!entry)return;
   const policy=(state?.models||[]).find(x=>x.agent===entry.profile),live=entry.tasks.find(x=>x.status==='running');
-  document.querySelector('#office-detail').innerHTML=`<p class="eyebrow">${esc(entry.profile)}</p><h2>${esc(entry.display_name)}</h2><span class="office-status ${esc(entry.status)}">${esc(status(entry.status))}</span><p class="office-current">${esc(entry.bubble)}</p>${entry.project?`<p class="hint">Projet · ${esc(entry.project)}</p>`:''}${live?.model||policy?`<div class="office-model">${esc(live?.model||policy?.model)}<small>${esc(live?.provider||policy?.provider)}</small></div>`:''}${entry.human_wait?`<button class="primary" id="office-go-gate">Ouvrir la validation</button>`:''}<h3>Missions</h3>${entry.tasks.map(t=>`<div class="office-task"><b>${esc(t.title)} · ${esc(statusName(t.status))}</b><p>${esc(t.summary)}</p><small>${esc(t.project)}</small></div>`).join('')||'<p class="hint">Aucune carte en cours ou en attente.</p>'}<h3>Sous-agents observés · ${entry.children.length}</h3>${entry.children.map(c=>`<div class="office-task"><b>${esc(c.label)}</b><small>${esc(c.model||'Modèle non renseigné')} · ${esc(c.state)}</small></div>`).join('')||'<p class="hint">Aucun sous-agent actif identifié pour ce profil.</p>'}<p class="hint">${entry.queued} mission(s) prête(s) · informations en lecture seule</p>`;
+  document.querySelector('#office-detail').innerHTML=`<p class="eyebrow">${esc(entry.profile)}</p><h2>${esc(entry.display_name)}</h2><span class="office-status ${esc(entry.status)}">${esc(status(entry.status))}</span><p class="office-current">${esc(entry.bubble)}</p>${entry.project?`<p class="hint">Projet · ${esc(entry.project)}</p>`:''}${live?.model||policy?`<div class="office-model">${esc(live?.model||policy?.model)}<small>${esc(live?.provider||policy?.provider)}</small></div>`:''}${entry.human_wait?`<button class="primary" id="office-go-gate">Ouvrir la validation</button>`:''}<h3>Missions</h3>${entry.tasks.map(t=>`<div class="office-task"><b>${esc(t.title)} · ${esc(statusName(t.status))}</b><p>${esc(t.summary)}</p>${t.blocker?`<p class="waiting">${esc(t.blocker)}</p>`:''}${t.started_at?`<small>Début · ${new Date(t.started_at*1000).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})}</small>`:''}<small>${esc(t.project)}</small></div>`).join('')||'<p class="hint">Aucune carte en cours ou en attente.</p>'}<h3>Sous-agents observés · ${entry.children.length}</h3>${entry.children.map(c=>`<div class="office-task"><b>${esc(c.label)}</b><small>${esc(c.model||'Modèle non renseigné')} · ${esc(c.state)}</small></div>`).join('')||'<p class="hint">Aucun sous-agent actif identifié pour ce profil.</p>'}<p class="hint">${entry.queued} mission(s) prête(s)${entry.blocked?' · mission bloquée':''} · informations en lecture seule</p>`;
   const gate=document.querySelector('#office-go-gate');if(gate)gate.onclick=()=>{selected=state.runs.find(x=>x.id===entry.human_wait.run);if(!selected)return toast('Recharge le suivi du projet.');step=({scope:3,design:2,delivery:5})[entry.human_wait.gate];render();page('studio')};
   if(world){const close=document.createElement('button');close.className='office-close';close.setAttribute('aria-label','Fermer le détail de l’agent');close.textContent='×';close.onclick=()=>choose(null);document.querySelector('#office-detail').prepend(close)}
  }
@@ -24,11 +24,11 @@
  function renderBubbles(){
   layer.replaceChildren();bubbleNodes=[];
   entries.forEach((entry,index)=>{
-   if(!world&&!entry.busy&&!entry.needs_you&&!entry.recent&&entry.profile!==focus)return;
+   if(!world&&!entry.busy&&!entry.blocked&&!entry.needs_you&&!entry.recent&&entry.profile!==focus)return;
    const bubble=document.createElement('button');bubble.className='agent-bubble '+entry.status+(entry.profile===focus?' selected':'');bubble.title=entry.display_name+' · '+entry.bubble+(entry.project?' · '+entry.project:'');bubble.setAttribute('aria-label',bubble.title);
    const name=document.createElement('strong');name.textContent=entry.display_name;const job=document.createElement('span');job.textContent=entry.bubble;const project=document.createElement('small');project.textContent=entry.project||status(entry.status);
    if(world)name.textContent=({'coordination-ecole':'Coordination','developpement-produit':'Développement','preparation-oral':'Présentations','recherche-solutions':'Recherche solutions'})[entry.profile]||entry.display_name;
-   if(world&&!entry.busy&&!entry.needs_you&&entry.profile!==focus){bubble.classList.add('compact');job.textContent=status(entry.status);project.hidden=true}
+   if(world&&!entry.busy&&!entry.blocked&&!entry.needs_you&&entry.profile!==focus){bubble.classList.add('compact');job.textContent=status(entry.status);project.hidden=true}
    bubble.append(name,job,project);bubble.onclick=()=>choose(entry.profile);layer.append(bubble);bubbleNodes.push({entry,index,node:bubble});
   });
  }
@@ -36,7 +36,7 @@
   if(document.hidden||!section.classList.contains('active')||fetching)return;fetching=true;
   try{
    const r=await fetch('/api/office');if(!r.ok)throw Error('État des agents indisponible');payload=await r.json();entries=payload.entries;if(world)world.update(entries);
-   document.querySelector('#office-counts').innerHTML=`<b>${entries.length}</b> agents <span>/</span> <b class="good">${payload.active}</b> au travail <span>/</span> <b class="waiting">${payload.needs_you}</b> attendent ton avis`;
+   document.querySelector('#office-counts').innerHTML=`<b>${entries.length}</b> agents <span>/</span> <b class="good">${payload.active}</b> au travail <span>/</span> <b class="waiting">${payload.needs_you}</b> attendent ton avis${payload.blocked?` <span>/</span> <b class="waiting">${payload.blocked}</b> bloqué(s)`:''}`;
    document.querySelector('#office-stamp').textContent='Mis à jour à '+new Date(payload.at*1000).toLocaleTimeString('fr-FR')+' · toutes les 3 s';
    renderBubbles();renderRoster();if(focus)renderDetail();
   }catch(error){document.querySelector('#office-stamp').textContent='Connexion interrompue · l’état affiché peut être ancien';document.querySelector('#office-counts').textContent=error.message}
