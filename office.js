@@ -11,7 +11,7 @@
  const roomLayer=document.createElement('div');roomLayer.className='office-rooms';document.querySelector('#office-scene').append(roomLayer);
  if(world){section.classList.add('world-office');canvas.setAttribute('aria-label','Bureau 3D des agents Hermès');document.querySelector('#office-scene').append(document.querySelector('#office-counts'));document.querySelector('.office-legend small').textContent='Glisser : tourner · Maj + glisser : déplacer · molette : zoomer'}
  let payload=null,entries=[],focus=null,view={zoom:1,panX:0,panY:0},frame=null,bubbleNodes=[],drag=null,moved=false,fetching=false,lastFrame=0;
- const status=s=>({working:'En cours',needs_you:'Attend ton avis',recent:'Activité récente',blocked:'Bloqué',idle:'Disponible',offline:'Au repos'})[s]||s;
+ const status=s=>({working:'En cours',needs_you:'Attend ton avis',recent:'Activité récente',blocked:'Bloqué',queued:'Mission prête',idle:'Disponible',offline:'Au repos'})[s]||s;
  function choose(id){focus=id;section.classList.toggle('detail-open',!!id);renderDetail();renderRoster();renderBubbles()}
  function renderDetail(){
   const entry=entries.find(x=>x.profile===focus);if(!entry)return;
@@ -36,7 +36,7 @@
   if(document.hidden||!section.classList.contains('active')||fetching)return;fetching=true;
   try{
    const r=await fetch('/api/office');if(!r.ok)throw Error('État des agents indisponible');payload=await r.json();entries=payload.entries;if(world)world.update(entries);
-   document.querySelector('#office-counts').innerHTML=`<b>${entries.length}</b> agents <span>/</span> <b class="good">${payload.active}</b> au travail <span>/</span> <b class="waiting">${payload.needs_you}</b> attendent ton avis${payload.blocked?` <span>/</span> <b class="waiting">${payload.blocked}</b> bloqué(s)`:''}`;
+   document.querySelector('#office-counts').innerHTML=`<b>${entries.length}</b> agents <span>/</span> <b class="good">${payload.active}</b> au travail <span>/</span> <b class="waiting">${payload.needs_you}</b> attendent ton avis${payload.blocked?` <span>/</span> <b class="waiting">${payload.blocked}</b> bloqué(s)`:''}${payload.queued?` <span>/</span> <b>${payload.queued}</b> prête(s)`:''}`;
    document.querySelector('#office-stamp').textContent='Mis à jour à '+new Date(payload.at*1000).toLocaleTimeString('fr-FR')+' · toutes les 3 s';
    renderBubbles();renderRoster();if(focus)renderDetail();
   }catch(error){document.querySelector('#office-stamp').textContent='Connexion interrompue · l’état affiché peut être ancien';document.querySelector('#office-counts').textContent=error.message}
