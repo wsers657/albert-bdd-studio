@@ -9,13 +9,13 @@
  const reply=(type,data={})=>iframe.contentWindow?.postMessage({channel,type,...data},'*');
  async function update(){
   if(document.hidden||!ready||!section.classList.contains('active')||fetching)return;fetching=true;
-  try{const response=await fetch('/api/office/layout');if(!response.ok)throw Error('Connexion au VPS indisponible');const payload=await response.json();reply('state',{payload});status.textContent=payload.activity.entries.length+' agents · '+payload.activity.active+' au travail · sauvegarde VPS';}
+  try{const response=await fetch('/api/office/layout',{headers:window.BDDClient.headers()});if(!response.ok)throw Error('Connexion au VPS indisponible');const payload=await response.json();reply('state',{payload});status.textContent=payload.activity.entries.length+' agents · '+payload.activity.active+' au travail · sauvegarde VPS';}
   catch(e){status.textContent=e.message;reply('connection-error')}
   finally{fetching=false}
  }
  button.onclick=async()=>{
   page('office');if(opened){update();return}opened=true;
-  try{const response=await fetch('/api/office/document');if(!response.ok)throw Error('Bureau privé indisponible');const doc=await response.json();iframe.srcdoc=doc.html.replaceAll('__HERMES_OFFICE_CHANNEL__',channel)}
+  try{const response=await fetch('/api/office/document',{headers:window.BDDClient.headers()});if(!response.ok)throw Error('Bureau privé indisponible');const doc=await response.json();iframe.srcdoc=doc.html.replaceAll('__HERMES_OFFICE_CHANNEL__',channel)}
   catch(e){opened=false;status.textContent=e.message}
  };
  addEventListener('message',async event=>{
