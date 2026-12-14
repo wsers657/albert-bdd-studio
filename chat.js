@@ -47,7 +47,7 @@
   const rows=state.runs||[];const options=rows.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}${r.closed?' · clôturé':''}</option>`).join('');
   if(projects.innerHTML!==options)projects.innerHTML=options;
   if(!rows.some(r=>r.id===current)){retain();current=rows.find(r=>r.id===selected?.id)?.id||rows[0]?.id||'';loadComposer();fingerprint=''}projects.value=current;
-  const run=rows.find(r=>r.id===current);projects.disabled=sent;editor.disabled=sent;kind.disabled=sent||edits.has(current);submit.disabled=sent||!run||run.closed||!state.human_device?.authorized;
+  const run=rows.find(r=>r.id===current);const before=run?.brief&&!run.brief.approved;submit.textContent=before?'Reprendre le cadrage':edits.has(current)?'Envoyer la correction':'Envoyer au chef';projects.disabled=sent;editor.disabled=sent;kind.disabled=sent||edits.has(current);submit.disabled=sent||!run||run.closed||!state.human_device?.authorized;
   const value=JSON.stringify(run?.messages||[])+Boolean(run?.closed)+Boolean(state.human_device?.authorized);if(value===fingerprint)return;fingerprint=value;
   const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80;
   list.innerHTML=!run?'<p class="hint">Crée ou ouvre un BDD dans le studio pour parler au chef dans le contexte de ce projet.</p>':!(run.messages||[]).length?'<p class="hint">Les messages de ce BDD et les réponses du chef apparaîtront ici.</p>':run.messages.map(m=>`<article class="chat-message user"><b>Toi · ${esc(m.kind==='question'?'question':m.kind==='validation'?'commentaire':'consigne')}</b><p>${esc(m.text)}</p></article><article class="chat-message assistant"><b>Chef BDD · ${esc(statusName(m.status==='queued'?'scheduled':m.status))}</b><p>${esc(m.reply||m.error||'Message enregistré. Le chef le traitera dans son cycle de travail.')}</p>${m.task_id?`<small>Mission ${esc(m.task_id)}</small>`:''}${m.kind==='work'&&m.cycle?.phase==='refused'&&!run.closed&&state.human_device?.authorized?`<button type="button" class="ghost" data-fix="${esc(m.id)}">Corriger cette consigne</button>`:''}</article>`).join('');
@@ -59,7 +59,12 @@
   e.preventDefault();
   const id=current,text=editor.value.trim(),edit=edits.get(id);
   if(!id||!text||sent||submit.disabled)return;
-  sent=true;draw();status.textContent='Envoi…';
+  const target=state.runs.find(r=>r.id===id);
+   if(target?.brief&&!target.brief.approved){
+     selected=target;step=0;render();page('studio');pane.querySelector('#chat-close').click();
+     const entry=$('#idea-feedback');if(entry){entry.value=[entry.value,text].filter(Boolean).join('\n');entry.dispatchEvent(new Event('input'));entry.focus();sessionStorage.removeItem(draftKey(id));editor.value='';toast('Relis ta réponse puis envoie-la au chef.')}return
+   }
+   sent=true;draw();status.textContent='Envoi…';
   let accepted=false;
   try{
    await post('/api/message',{id,text,kind:edit?'work':kind.value,...(edit?{replaces:edit.id}:{})});

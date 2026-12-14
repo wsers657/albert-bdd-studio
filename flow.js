@@ -39,6 +39,7 @@ function renderFlow(panel){
    try{await post('/api/flow/decision',{id:r.id,gate:gate.id,decision,snapshot:gate.snapshot,comment,selection});await refresh();render();toast(decision==='approve'?'Accord enregistré. L’équipe poursuit le travail.':'Corrections demandées. Une nouvelle version sera préparée.')}catch(e){toast(e.message);await refresh();render()}
   });
  }
+ if(r.brief?.approved)showEvidence(content,r,s);
  const decisions=f.decisions||[];
  if(decisions.length){const history=document.createElement('details');history.className='decision-history';history.innerHTML=`<summary>Historique des décisions · ${decisions.length}</summary>${decisions.map(d=>`<p><b>${esc(d.gate)} · v${d.revision}</b> · ${d.decision==='approve'?'Accord':'Corrections'} · ${new Date(d.created*1000).toLocaleString('fr-FR')}<br>${esc(d.comment)}</p>`).join('')}`;panel.append(history)}
 }
